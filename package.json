@@ -32,7 +32,7 @@
     "cssnano": "^9.9.0",
     "enonic-admin-artifacts": "^2.5.0",
     "error-logger-webpack-plugin": "^1.1.1",
-    "less": "^4.2.0",
+    "less": "^4.9.1",
     "less-loader": "^13.1.1",
     "mini-css-extract-plugin": "^2.10.2",
     "postcss": "^8.5.32",
