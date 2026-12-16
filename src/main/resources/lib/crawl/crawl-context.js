@@ -6,6 +6,8 @@ exports.setSitesAndPages = function (value) {
     }
 };
 
-exports.getSitesAndPages = function () {
-    return sitesAndPages;
+exports.takeSitesAndPages = function () {
+    var result = sitesAndPages;
+    sitesAndPages = [];
+    return result;
 };
