@@ -57,6 +57,42 @@ public class SiteImproveLibTest
     }
 
     @Test
+    public void testPublishBatch()
+    {
+        runFunction( "test/crawl-task-test.js", "testPublishBatch" );
+    }
+
+    @Test
+    public void testSiteCrawl()
+    {
+        runFunction( "test/crawl-task-test.js", "testSiteCrawl" );
+    }
+
+    @Test
+    public void testSiteFailure()
+    {
+        runFunction( "test/crawl-task-test.js", "testSiteFailure" );
+    }
+
+    @Test
+    public void testPageAlias()
+    {
+        runFunction( "test/crawl-task-test.js", "testPageAlias" );
+    }
+
+    @Test
+    public void testRetry()
+    {
+        runFunction( "test/crawl-task-test.js", "testRetry" );
+    }
+
+    @Test
+    public void testRateLimitedChecks()
+    {
+        runFunction( "test/crawl-task-test.js", "testRateLimitedChecks" );
+    }
+
+    @Test
     public void testCheckByUrl()
     {
         runFunction( "test/check-by-url-test.js", "testCheckByUrl" );
