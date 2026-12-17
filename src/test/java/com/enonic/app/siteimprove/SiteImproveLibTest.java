@@ -104,4 +104,10 @@ public class SiteImproveLibTest
         runFunction( "test/check-test.js", "testCheck" );
     }
 
+    @Test
+    public void testCheckError()
+    {
+        runFunction( "test/check-test.js", "testCheckError" );
+    }
+
 }
