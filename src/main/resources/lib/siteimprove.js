@@ -21,6 +21,7 @@ function sendAndReceive(method, options) {
         url: 'https://api.siteimprove.com/v2/' + options.path,
         contentType: 'application/json',
         method: method,
+        disableHttp2: method === 'POST',
         headers: {
             'Accept': 'application/json'
         },
@@ -54,12 +55,18 @@ function addQueryParam(parameter, value, holder) {
 function translateBadResponse(response) {
     var httpStatus = response.status;
 
-    if (is4xx(httpStatus)) {
-        var responseAsJson = JSON.parse(response.body);
-        return translateBadStatusCode(httpStatus) + (responseAsJson.message != null ? ' ' + responseAsJson.message : '');
-    } else {
-        return translateBadStatusCode(httpStatus);
+    var message = translateBadStatusCode(httpStatus);
+    if (is4xx(httpStatus) && response.body) {
+        try {
+            var responseAsJson = JSON.parse(response.body);
+            if (responseAsJson && responseAsJson.message != null) {
+                message += ' ' + responseAsJson.message;
+            }
+        } catch (e) {
+            return message;
+        }
     }
+    return message;
 }
 
 function translateBadStatusCode(code) {

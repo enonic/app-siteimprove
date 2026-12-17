@@ -2,6 +2,8 @@ var t = require('/lib/xp/testing');
 
 t.mock('/lib/http-client', {
     request: function (params) {
+        t.assertFalse(params.disableHttp2);
+
         return {
             "status": 200,
             "message": "",

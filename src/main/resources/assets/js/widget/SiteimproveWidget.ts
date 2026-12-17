@@ -36,6 +36,7 @@ export class SiteimproveWidget
     constructor() {
         super('widget', AppStyleHelper.SITEIMPROVE_PREFIX);
         this.loadMask = new LoadMask(this);
+        this.loadMask.getHTMLElement().style.setProperty('background-color', 'transparent', 'important');
     }
 
     initialize(config: JSONObject) {
