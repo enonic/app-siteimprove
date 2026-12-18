@@ -1,6 +1,7 @@
 import {Element} from '@enonic/lib-admin-ui/dom/Element';
 import {SiteimproveWidget} from './widget/SiteimproveWidget';
 import {CONFIG} from '@enonic/lib-admin-ui/util/Config';
+import {showError} from './util/Notifications';
 
 (async () => {
     const configServiceUrl = document.currentScript?.getAttribute('data-config-service-url');
@@ -23,4 +24,4 @@ import {CONFIG} from '@enonic/lib-admin-ui/util/Config';
         widget.initialize(CONFIG.getConfig());
         widget.render();
     }
-})();
+})().catch(showError);
