@@ -1,6 +1,6 @@
 import * as Q from 'q';
 import {StringHelper} from '@enonic/lib-admin-ui/util/StringHelper';
-import {DefaultErrorHandler} from '@enonic/lib-admin-ui/DefaultErrorHandler';
+import {showError} from '../util/Notifications';
 import {DivEl} from '@enonic/lib-admin-ui/dom/DivEl';
 import {AEl} from '@enonic/lib-admin-ui/dom/AEl';
 import {Button} from '@enonic/lib-admin-ui/ui/button/Button';
@@ -42,7 +42,7 @@ export class Title
                     check.toggleClass(processingClass, success);
                     check.setLabel(makeLabel(success));
                 }).catch((error) => {
-                    DefaultErrorHandler.handle(error);
+                    showError(error);
                     check.removeClass(processingClass);
                     check.setLabel(makeLabel(false));
                 });

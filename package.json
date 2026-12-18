@@ -13,10 +13,14 @@
     "fix": "tslint -p tsconfig.build.json -c tslint.json --fix"
   },
   "dependencies": {
+    "@enonic/lib-admin-ui": "file:./.xp/dev/lib-admin-ui",
+    "@enonic/ui": "^1.7.1",
+    "@enonic/ui-kit": "^0.7.0",
+    "@enonic/ui-utils": "^0.7.0",
     "jquery": "^4.1.0",
     "jquery-ui": "^1.13.2",
-    "@enonic/lib-admin-ui": "file:./.xp/dev/lib-admin-ui",
     "normalize-url": "^10.0.0",
+    "preact": "^11.2.0",
     "q": "^1.5.1"
   },
   "devDependencies": {
@@ -51,7 +55,8 @@
     "extends browserslist-config-enonic"
   ],
   "engines": {
-    "node": ">= 24.15.0",
-    "npm": ">= 11.12.1"
+    "node": ">= 24.16.0",
+    "npm": ">= 11.12.1",
+    "pnpm": ">= 11.4.0"
   }
 }

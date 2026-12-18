@@ -1,6 +1,6 @@
 import * as Q from 'q';
 import {StringHelper} from '@enonic/lib-admin-ui/util/StringHelper';
-import {DefaultErrorHandler} from '@enonic/lib-admin-ui/DefaultErrorHandler';
+import {showError} from '../util/Notifications';
 import {Path} from '@enonic/lib-admin-ui/rest/Path';
 import {DivEl} from '@enonic/lib-admin-ui/dom/DivEl';
 import {LoadMask} from '@enonic/lib-admin-ui/ui/mask/LoadMask';
@@ -74,12 +74,7 @@ export class SiteimproveWidget
             } else if (type === ValidationType.PAGE) {
                 this.createUnindexedPageTitle(url, siteId);
             }
-        }).then(() => {
-            this.unmask();
-        }).catch(error => {
-            DefaultErrorHandler.handle(error);
-            this.unmask();
-        });
+        }).catch(showError).finally(() => this.unmask());
     }
 
     private unmask() {

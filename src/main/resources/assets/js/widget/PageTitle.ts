@@ -1,5 +1,4 @@
-import {DefaultErrorHandler} from '@enonic/lib-admin-ui/DefaultErrorHandler';
-import {Exception} from '@enonic/lib-admin-ui/Exception';
+import {showError} from '../util/Notifications';
 import {Title} from './Title';
 import {Job} from '../data/Job';
 import {CheckStatus} from '../data/CheckStatus';
@@ -18,7 +17,7 @@ export class PageTitle
                 processing: checkStatus.isCheckingNow(),
                 clickHandler: () => new CheckRequest(siteId, pageId).sendAndParse().then((result: Job) => {
                     if (!result.isSuccess()) {
-                        DefaultErrorHandler.handle(new Exception(result.getMessage()));
+                        showError(result.getMessage());
                     }
                     return result.isSuccess();
                 })
