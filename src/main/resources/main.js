@@ -98,7 +98,7 @@ function groupPages(pages, allSites) {
 function processPages(siteId, pages, pending) {
     var page = 1;
     do {
-        var body = getBody(siteImproveLib.listPages(siteId, page, 1000));
+        var body = getBody(siteImproveLib.listPages(siteId, String(page), 1000));
         if (!body || !body.items || !body.items.length) {
             break;
         }

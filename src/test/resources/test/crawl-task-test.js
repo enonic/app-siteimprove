@@ -41,7 +41,7 @@ exports.testPublishBatch = function () {
         if (siteId === 2) {
             return list([{id: 21, url: other + '/a'}], 1);
         }
-        if (page === 1) {
+        if (page === '1') {
             var items = [{id: 10, url: other + '/a'}, {id: 11, url: site + '/a/'}];
             for (var i = 2; i < 1000; i++) {
                 items.push({id: i + 100, url: site + '/' + i});
@@ -117,7 +117,7 @@ exports.testRetry = function () {
     var limited = true;
     api.listPages = function (siteId, page) {
         calls.push('list ' + siteId + '/' + page);
-        if (page === 1) {
+        if (page === '1') {
             return list([{id: 11, url: site + '/a'}], 2);
         }
         if (limited) {
