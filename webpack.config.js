@@ -21,6 +21,11 @@ module.exports = {
         filename: './[name].js'
     },
     resolve: {
+        alias: {
+            'react$': 'preact/compat',
+            'react-dom$': 'preact/compat',
+            'react/jsx-runtime$': 'preact/jsx-runtime'
+        },
         extensions: ['.ts', '.js', '.less', '.css']
     },
     module: {

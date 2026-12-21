@@ -1,5 +1,4 @@
-import {DefaultErrorHandler} from '@enonic/lib-admin-ui/DefaultErrorHandler';
-import {Exception} from '@enonic/lib-admin-ui/Exception';
+import {showError} from '../util/Notifications';
 import {Title} from './Title';
 import {CrawlStatus} from '../data/CrawlStatus';
 import {CrawlRequest} from '../resource/CrawlRequest';
@@ -18,7 +17,7 @@ export class SiteTitle
                 processing: crawlStatus.isCrawlRunning(),
                 clickHandler: () => new CrawlRequest(siteId).sendAndParse().then((result: Job) => {
                     if (!result.isSuccess()) {
-                        DefaultErrorHandler.handle(new Exception(result.getMessage()));
+                        showError(result.getMessage());
                     }
                     return result.isSuccess();
                 })

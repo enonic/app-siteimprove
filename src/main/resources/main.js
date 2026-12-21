@@ -2,6 +2,7 @@ var cronLib = require('/lib/cron');
 var siteImproveLib = require('/lib/siteimprove');
 var crawlCtx = require('/lib/crawl/crawl-context');
 var bean = __.newBean('com.enonic.app.siteimprove.handler.SiteImproveUrlHandler');
+var MAX_ATTEMPTS = 3;
 
 require('/lib/crawl/crawl').init();
 
@@ -9,126 +10,191 @@ function compareUrls(firstUrl, secondUrl) {
     return __.toNativeObject(bean.compareUrls(firstUrl, secondUrl));
 }
 
-function processSites(givenSites, allSites) {
-    if (givenSites !== null && givenSites.length > 0) {
-        var siteToCrawlIds = givenSites.map(function (siteUrl) {
-            var siteId = null;
+function normalizeUrl(url) {
+    return url.replace(/#.*$/, '').replace(/\/+$/, '').replace(/^https?:\/\/[^/?]+/i, function (origin) {
+        origin = origin.toLowerCase();
+        return origin.replace(origin.indexOf('https:') === 0 ? /:443$/ : /:80$/, '');
+    });
+}
 
-            for (var index = 0; index < allSites.length; index++) {
-                if (compareUrls(siteUrl, allSites[index].url)) {
-                    siteId = allSites[index].id;
-                    break;
+function getBody(response) {
+    var body = response.body;
+    if (response.status >= 400 || body.success === false) {
+        var detail = typeof body === 'string' ? body : body.message;
+        var message = 'Siteimprove request failed: ' + response.status + ' ' + detail;
+        if (response.status === 429 || response.status >= 500) {
+            var error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+        log.error(message);
+        return null;
+    }
+    return body;
+}
+
+function recordFailure(error, pending, urls) {
+    if (error.status === 429) {
+        throw error;
+    }
+    log.error(error.message);
+    urls.forEach(function (url) {
+        pending.set(url, pending.get(url) + 1);
+    });
+}
+
+function processSites(sites, allSites) {
+    var crawled = new Set();
+    sites.forEach(function (attempt, url) {
+        for (var i = 0; i < allSites.length; i++) {
+            var site = allSites[i];
+            if (!compareUrls(url, site.url)) {
+                continue;
+            }
+            if (!crawled.has(site.id)) {
+                crawled.add(site.id);
+                try {
+                    getBody(siteImproveLib.crawl(site.id));
+                } catch (e) {
+                    recordFailure(e, sites, [url]);
+                    return;
                 }
             }
-
-            return siteId !== null ? siteId : null;
-        }).filter(function (el, i, a) {
-            return el !== null && a.indexOf(el) === i;
-        });
-
-        siteToCrawlIds.forEach(function (siteId) {
-            try {
-                siteImproveLib.crawl(siteId);
-            } catch (e) {
-                log.error(e.message);
-            }
-        });
-    }
-}
-
-function processPages(givenPages, allSites) {
-    var pageOfSites = givenPages.map(function (pageUrl) {
-        var siteId = null;
-
-        for (var index = 0; index < allSites.length; index++) {
-            if (pageUrl.indexOf(allSites[index].url) !== -1) {
-                siteId = allSites[index].id;
-                break;
-            }
+            break;
         }
-
-        if (siteId !== null) {
-            return {
-                siteId: siteId,
-                pageUrl: pageUrl
-            };
-        }
-
-        return null;
-    }).filter(function (el, i, a) {
-        return el !== null && a.indexOf(el) === i;
-    });
-
-    var allPages = pageOfSites.map(function (pageOfSite) {
-        var response = siteImproveLib.listPages(pageOfSite.siteId, 1, 1000);
-
-        return response.body.items !== undefined ? response.body.items : [];
-    }).filter(function (el, i, a) {
-        return el !== undefined && el !== null && a.indexOf(el) === i;
-    }).reduce(function (accumulator, items) {
-        return accumulator.concat(items);
-    }, []);
-
-    pageOfSites.forEach(function (pageOfSite) {
-        var pageId = null;
-
-        for (var i = 0; i < allPages.length; i++) {
-            if (compareUrls(pageOfSite.pageUrl, allPages[i].url)) {
-                pageId = allPages[i].id;
-                break;
-            }
-        }
-
-        if (pageId !== null) {
-            try {
-                siteImproveLib.check(pageOfSite.siteId, pageId);
-            } catch (e) {
-                log.error(e.message);
-            }
-        }
+        sites.delete(url);
     });
 }
 
-function postPublish(sites, pages) {
-    var areSitesNotSpecified = sites === undefined || sites === null || sites.length === 0;
-    var arePagesNotSpecified = pages === undefined || pages === null || pages.length === 0;
+function pagePath(url) {
+    return url.replace(/^https?:\/\/[^/?]+/, '');
+}
 
-    if (areSitesNotSpecified && arePagesNotSpecified) {
-        return true;
+function groupPages(pages, allSites) {
+    var pagesBySite = new Map();
+    var siteIds = new Map();
+    allSites.forEach(function (site) {
+        siteIds.set(normalizeUrl(site.url), site.id);
+    });
+
+    pages.forEach(function (attempt, url) {
+        var base = url;
+        while (base && !siteIds.has(base)) {
+            base = base.substring(0, base.lastIndexOf('/'));
+        }
+        if (base) {
+            var siteId = siteIds.get(base);
+            if (!pagesBySite.has(siteId)) {
+                pagesBySite.set(siteId, new Map());
+            }
+            pagesBySite.get(siteId).set(pagePath(url), url);
+        } else {
+            pages.delete(url);
+        }
+    });
+    return pagesBySite;
+}
+
+function processPages(siteId, pages, pending) {
+    var page = 1;
+    do {
+        var body = getBody(siteImproveLib.listPages(siteId, String(page), 1000));
+        if (!body || !body.items || !body.items.length) {
+            break;
+        }
+
+        for (var i = 0; i < body.items.length && pages.size; i++) {
+            var item = body.items[i];
+            if (!item.url || item.id == null) {
+                continue;
+            }
+            var url = normalizeUrl(item.url);
+            var path = pagePath(url);
+            var published = pages.get(path);
+            if (published && (published === url || compareUrls(published, url))) {
+                try {
+                    getBody(siteImproveLib.check(siteId, item.id));
+                    pending.delete(published);
+                } catch (e) {
+                    recordFailure(e, pending, [published]);
+                }
+                pages.delete(path);
+            }
+        }
+        page++;
+    } while (pages.size && page <= body.total_pages);
+
+    pages.forEach(function (url) {
+        pending.delete(url);
+    });
+}
+
+function collect(urls, pending, attempt) {
+    urls.forEach(function (url) {
+        var key = normalizeUrl(url);
+        if (!pending.has(key) || attempt < pending.get(key)) {
+            pending.set(key, attempt);
+        }
+    });
+}
+
+function retry(pending, type, lookupFailed) {
+    var retries = [];
+    pending.forEach(function (attempt, url) {
+        if (lookupFailed) {
+            attempt++;
+        }
+        if (attempt > MAX_ATTEMPTS) {
+            log.error('Giving up on ' + url + ' after ' + MAX_ATTEMPTS + ' failed attempts.');
+            return;
+        }
+        if (!retries[attempt]) {
+            retries[attempt] = {sites: [], pages: [], attempt: attempt};
+        }
+        retries[attempt][type].push(url);
+    });
+    retries.forEach(crawlCtx.setSitesAndPages);
+}
+
+function postPublish() {
+    var sites = new Map();
+    var pages = new Map();
+    crawlCtx.takeSitesAndPages().forEach(function (event) {
+        collect(event.sites, sites, event.attempt || 1);
+        collect(event.pages, pages, event.attempt || 1);
+    });
+
+    if (!sites.size && !pages.size) {
+        return;
     }
 
-    var listSites = siteImproveLib.listSites(1, 1000).body.items;
-
-    var allSites = listSites !== undefined ? listSites : [];
-
+    var lookupFailed = false;
     try {
-        if (sites !== null && sites.length > 0) {
-            processSites(sites, allSites);
+        var body = getBody(siteImproveLib.listSites(1, 1000));
+        if (!body || !body.items) {
+            return;
         }
 
-        if (pages !== null && pages.length > 0) {
-            processPages(pages, allSites);
-        }
-
-        return true;
+        processSites(sites, body.items);
+        groupPages(pages, body.items).forEach(function (urls, siteId) {
+            try {
+                processPages(siteId, urls, pages);
+            } catch (e) {
+                recordFailure(e, pages, urls);
+            }
+        });
     } catch (e) {
-        return false;
+        log.error(e.message);
+        lookupFailed = e.status !== 429;
     }
+
+    retry(sites, 'sites', lookupFailed);
+    retry(pages, 'pages', lookupFailed);
 }
 
 cronLib.schedule({
     name: 'crawlTask',
     delay: 1000,
     fixedDelay: 10000,
-    callback: function () {
-        var sitesAndPages = crawlCtx.getSitesAndPages();
-
-        if (sitesAndPages) {
-            sitesAndPages.forEach(function (eventTuple, index, array) {
-                postPublish(eventTuple.sites, eventTuple.pages);
-
-                array.splice(index, 1);
-            });
-        }
-    }
+    callback: postPublish
 });
