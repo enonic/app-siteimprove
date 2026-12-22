@@ -7,14 +7,6 @@ plugins {
     id "com.github.node-gradle.node" version '7.1.0'
 }
 
-configurations {
-    devResources {
-        attributes {
-            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, 'dev-resources'))
-        }
-    }
-}
-
 dependencies {
     include xplibs.content
     include xplibs.context
@@ -23,12 +15,6 @@ dependencies {
     include libs.lib.thymeleaf
     include libs.lib.http.client
     include libs.lib.cron
-    include( libs.lib.admin.ui ) {
-        exclude group: 'com.enonic.xp'
-    }
-    devResources( libs.lib.admin.ui ) {
-        exclude group: 'com.enonic.xp'
-    }
     testImplementation "com.enonic.xp:testing:${xpVersion}"
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation(platform("org.mockito:mockito-bom:5.25.0"))
@@ -56,25 +42,11 @@ tasks.named('jacocoTestReport') {
 }
 
 tasks.named('check') {
-    dependsOn 'jacocoTestReport'
+    dependsOn 'jacocoTestReport', 'testWidget'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
-}
-
-def copyDevResourcesTask = tasks.register('copyDevResources') {
-    doLast {
-        copy {
-            from configurations.devResources.files.collect { zipTree( it ) }
-            include 'dev/**'
-            into '.xp'
-        }
-    }
-}
-
-tasks.named('npmInstall') {
-    dependsOn copyDevResourcesTask
 }
 
 def flushTask = tasks.register('flush', org.gradle.api.tasks.Delete) {
@@ -105,14 +77,19 @@ def webpackTask = tasks.register('webpack', NpmTask) {
     environment = [ 'NODE_ENV': nodeEnvironment() ]
     description = 'Build UI resources (ts, css, etc).'
     args = [ 'run', 'build' ]
-    inputs.dir '.xp/dev'
     inputs.dir 'src/main'
     inputs.file 'webpack.config.js'
     outputs.dir layout.buildDirectory.dir("resources/main")
 }
 
+tasks.register('testWidget', NpmTask) {
+    dependsOn webpackTask
+    args = [ 'test' ]
+}
+
 tasks.named('jar') {
     exclude 'assets/**/*.ts'
+    exclude 'assets/**/*.tsx'
     exclude 'assets/**/*.less'
 
     dependsOn webpackTask
@@ -126,25 +103,8 @@ tasks.named('processTestResources') {
     dependsOn webpackTask
 }
 
-if ( hasProperty( 'env' ) && isLibAdminUiIncluded())
-{
-    addBuildDependency()
-}
-
-def addBuildDependency() {
-    def libAdminBuildTask = gradle.includedBuild('lib-admin-ui').task(':build')
-    tasks.named('copyDevResources') { dependsOn libAdminBuildTask }
-    tasks.named('build') { dependsOn libAdminBuildTask }
-    tasks.named('clean') { dependsOn gradle.includedBuild('lib-admin-ui').task(':clean') }
-    tasks.named('flush') { dependsOn gradle.includedBuild('lib-admin-ui').task(':flush') }
-}
-
 def nodeEnvironment() {
     def environments = [ prod : 'production', dev: 'development' ]
     def nodeEnv = environments[hasProperty( 'env' ) ? env : 'prod']
     return nodeEnv != null ? nodeEnv : 'production'
-}
-
-def isLibAdminUiIncluded() {
-    return new File( '../lib-admin-ui' ).exists()
 }

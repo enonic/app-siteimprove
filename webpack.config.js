@@ -1,7 +1,6 @@
 const ErrorLoggerPlugin = require('error-logger-webpack-plugin');
 const CircularDependencyPlugin = require('circular-dependency-plugin');
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
-const ProvidePlugin = require('webpack/lib/ProvidePlugin');
 const TerserPlugin = require('terser-webpack-plugin');
 
 const path = require('path');
@@ -26,7 +25,7 @@ module.exports = {
             'react-dom$': 'preact/compat',
             'react/jsx-runtime$': 'preact/jsx-runtime'
         },
-        extensions: ['.ts', '.js', '.less', '.css']
+        extensions: ['.ts', '.tsx', '.js', '.less', '.css']
     },
     module: {
         rules: [
@@ -60,11 +59,6 @@ module.exports = {
         ]
     },
     plugins: [
-        new ProvidePlugin({
-            $: 'jquery',
-            jQuery: 'jquery',
-            'window.jQuery': 'jquery'
-        }),
         new MiniCssExtractPlugin({
             filename: '[name].css',
             chunkFilename: './styles/[id].css'

@@ -37,12 +37,12 @@
 
       circle {
         stroke-dashoffset: 0;
-        transition: stroke-dashoffset 1.1s cubic-bezier(0, 0.25, 0.35, 1) 0.15s;
         stroke: @border-color;
         stroke-width: 6px;
 
         &.progress {
           stroke-width: 10px;
+          animation: siteimprove-score 1.1s cubic-bezier(0, 0.25, 0.35, 1) 0.15s backwards;
         }
       }
     }
@@ -79,4 +79,10 @@
     .card-button();
   }
 
+}
+
+@keyframes siteimprove-score {
+  from {
+    stroke-dashoffset: 100;
+  }
 }

@@ -3,16 +3,11 @@
         "module": "esnext",
         "moduleResolution": "bundler",
         "sourceMap": true,
-        "types": [
-            "jquery",
-            "jqueryui",
-            "normalize-url",
-            "q"
-        ],
+        "target": "es2020",
+        "jsx": "react-jsx",
+        "jsxImportSource": "preact",
         "lib": [
-            "es2015",
-            "es2015.promise",
-            "es2020.intl",
+            "es2020",
             "dom"
         ]
     },
@@ -20,8 +15,6 @@
             "./src/main/resources/assets/js/main.ts"
         ],
         "include": [
-            "src/**/*",
-            "../lib-admin-ui/src/main/resources/assets/admin/common/js/_**/*.ts",
-            ".xp/dev/lib-admin-ui/**/*.ts"
+            "src/**/*"
         ]
   }

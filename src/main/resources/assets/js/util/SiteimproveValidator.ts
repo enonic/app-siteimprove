@@ -1,57 +1,26 @@
-import * as Q from 'q';
-import {Path} from '@enonic/lib-admin-ui/rest/Path';
-import {SiteimproveFetcher} from '../resource/SiteimproveFetcher';
+import {SiteimproveClient} from '../resource/SiteimproveClient';
 import {UrlHelper} from './UrlHelper';
-import {CheckUrlExistsRequest} from '../resource/CheckUrlExistsRequest';
-import {CheckUrlExists} from '../data/CheckUrlExists';
 
-export enum ValidationType {
-    SITE,
-    PAGE,
-    ERROR
-}
+type ValidationResult = {error: string} | {siteId: number, url: string, pageId?: number, isPage: boolean};
 
-export interface ValidationResult {
-    error?: string;
-    siteId?: number;
-    pageId?: number;
-    url?: string;
-    type: ValidationType;
-}
-
-type AsyncVR = Q.Promise<ValidationResult>;
-type GenericAsyncVR<T> = Q.Promise<ValidationResult | T>;
-
-export class SiteimproveValidator {
-
-    static validate(url: string, path: Path): GenericAsyncVR<GenericAsyncVR<AsyncVR>> {
-        return SiteimproveFetcher.fetchSiteIdByUrl(url).then((siteId: number) => {
-            if (!siteId) {
-                const error = `"${url}" is not enabled for your Siteimprove account.`;
-                return <any>{error, type: ValidationType.ERROR};
-            }
-
-            if (path.hasParent()) {
-
-                const pageUrl = [UrlHelper.normalize(url), ...path.getElements().slice(1)].join('/');
-                const error = `Siteimprove statistics are not available for "${pageUrl}".`;
-
-                return SiteimproveFetcher.fetchPageIdByUrl(pageUrl, siteId).then((pageId: number) => {
-                    if (pageId == null) {
-                        return new CheckUrlExistsRequest(pageUrl).sendAndParse().then((result: CheckUrlExists) => {
-                            if (result.isExist()) {
-                                return {siteId, url: pageUrl, type: ValidationType.PAGE};
-                            } else {
-                                return {error, type: ValidationType.PAGE};
-                            }
-                        });
-                    } else {
-                        return {siteId, pageId, url: pageUrl, type: ValidationType.PAGE};
-                    }
-                });
-            }
-
-            return {siteId, url: UrlHelper.normalize(url), type: ValidationType.SITE};
-        });
+export async function validate(client: SiteimproveClient, vhost: string, contentPath: string): Promise<ValidationResult> {
+    const sites = await client.listSites();
+    const siteId = sites.find(site => UrlHelper.urlsAreEquals(site.getUrl(), vhost))?.getId();
+    if (!siteId) {
+        return {error: `"${vhost}" is not enabled for your Siteimprove account.`};
     }
+
+    const path = contentPath.split('/').filter(Boolean).slice(1);
+    const url = [UrlHelper.normalize(vhost), ...path].join('/');
+    if (!path.length) {
+        return {siteId, url, isPage: false};
+    }
+
+    const pages = await client.listPages(siteId);
+    const pageId = pages.find(page => UrlHelper.urlsAreEquals(page.getUrl(), url))?.getId();
+    if (pageId == null && !(await client.checkUrlExists(url)).isExist()) {
+        return {error: `Siteimprove statistics are not available for "${url}".`};
+    }
+
+    return {siteId, pageId, url, isPage: true};
 }
