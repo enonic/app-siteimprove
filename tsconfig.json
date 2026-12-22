@@ -6,9 +6,6 @@
         "target": "es2020",
         "jsx": "react-jsx",
         "jsxImportSource": "preact",
-        "types": [
-            "normalize-url"
-        ],
         "lib": [
             "es2020",
             "dom"

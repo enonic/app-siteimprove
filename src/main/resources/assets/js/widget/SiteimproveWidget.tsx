@@ -63,7 +63,7 @@ async function loadWidget(configUrl: string, signal: AbortSignal) {
     const client = new SiteimproveClient(services, signal);
     const result = await validate(client, vhost, contentPath);
     if ('error' in result) {
-        return <div className='error'>{result.error}</div>;
+        return <div className='siteimprove-widget error'>{result.error}</div>;
     }
 
     const {url, siteId, pageId, isPage} = result;
