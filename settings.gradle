@@ -1,17 +1,5 @@
 plugins {
-    id 'com.enonic.xp.settings' version '4.1.0'
+    id 'com.enonic.xp.settings' version '4.2.0'
 }
 
 rootProject.name = projectName
-
-if ( hasProperty( 'env' ) ) {
-    addBuild('../lib-admin-ui')
-}
-
-def addBuild( name )
-{
-    def dir = new File( (File) settingsDir, name )
-    if (dir.directory) {
-        includeBuild name
-    }
-}

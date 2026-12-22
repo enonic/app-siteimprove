@@ -1,8 +1,4 @@
-export type JSONValue = string | number | boolean | object;
-
-export type JSONObject = Record<string, JSONValue>;
-
-type Services = {
+export type Services = {
     sitesUrl: string,
     pagesUrl: string,
     dciOverviewUrl: string,
@@ -16,11 +12,8 @@ type Services = {
     checkUrlExistsUrl: string
 };
 
-type ConfigType = {
-    errorMessage: string;
+export type Config = {
     vhost: string;
     contentPath: string;
     services: Services
 };
-
-declare const CONFIG: ConfigType;

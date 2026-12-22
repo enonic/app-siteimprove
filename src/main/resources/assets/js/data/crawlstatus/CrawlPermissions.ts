@@ -1,5 +1,3 @@
-import {StringHelper} from '@enonic/lib-admin-ui/util/StringHelper';
-
 export enum CrawlPermissionsEnum {
     ALLOWED,
     INCORRECT_SUBSCRIPTION,
@@ -23,7 +21,7 @@ export class CrawlPermissions {
     }
 
     static fromString(value: string): CrawlPermissions {
-        if (StringHelper.isBlank(value)) {
+        if (!value?.trim()) {
             return null;
         }
         const permission = value.toUpperCase();

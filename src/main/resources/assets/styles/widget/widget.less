@@ -1,3 +1,23 @@
+siteimprove-widget {
+  display: block;
+}
+
+.@{_SITEIMPROVE_PREFIX}spinner {
+  width: 40px;
+  height: 40px;
+  margin: 4px auto;
+  border: 4px solid @border-color;
+  border-top-color: @admin-dark-gray;
+  border-radius: 50%;
+  animation: siteimprove-spin 0.75s linear infinite;
+}
+
+@keyframes siteimprove-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .@{_SITEIMPROVE_PREFIX}widget {
   font-size: 14px;
 
