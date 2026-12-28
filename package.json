@@ -29,7 +29,7 @@
     "cssnano": "^10.1.1",
     "enonic-admin-artifacts": "^2.5.0",
     "error-logger-webpack-plugin": "^1.1.1",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "less": "^4.9.1",
     "less-loader": "^13.1.2",
     "mini-css-extract-plugin": "^2.10.2",
